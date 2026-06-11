@@ -23,11 +23,6 @@ interface PipelineStackProps extends cdk.StackProps {
  *  1. Source  – GitHub
  *  2. Build   – CodeBuild: install, test, cdk synth
  *  3. Deploy  – CodeBuild: cdk deploy --require-approval never
- *
- * Prerequisites (one-time manual steps):
- *  1. Create a CodeStar connection to GitHub in the AWS console and update
- *     config.github.connectionArn with the resulting ARN.
- *  2. Activate the connection (click "Update pending connection" in the console).
  */
 export class PipelineStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: PipelineStackProps) {
