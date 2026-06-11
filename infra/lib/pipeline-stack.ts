@@ -10,6 +10,7 @@ import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as events from 'aws-cdk-lib/aws-events';
 import { Construct } from 'constructs';
 import { config } from '../config';
+import * as logs from 'aws-cdk-lib/aws-logs';
 
 interface PipelineStackProps extends cdk.StackProps {
   notifierFn: lambda.IFunction;

@@ -1,6 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import { Construct } from 'constructs';
+import { config } from '../../config';
 
 /**
  * DynamoDB table that stores incoming auction orders.
@@ -16,8 +17,8 @@ export class OrdersTable extends Construct {
       tableName: 'orders',
       partitionKey: { name: 'record_id', type: dynamodb.AttributeType.STRING },
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
-      timeToLiveAttribute: 'expires_at',   // 24-hour expiry set by post_lambda
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      timeToLiveAttribute: 'expires_at',
+      removalPolicy: config.dynamodb.removalPolicy,
     });
   }
 }

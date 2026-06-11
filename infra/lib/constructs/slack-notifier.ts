@@ -9,6 +9,7 @@ import * as python from '@aws-cdk/aws-lambda-python-alpha';
 import * as path from 'path';
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
+import { config } from '../../config';
 
 interface SlackNotifierProps {
   webhookUrl: string;
@@ -34,8 +35,8 @@ export class SlackNotifier extends Construct {
 
     const logGroup = new logs.LogGroup(this, 'NotifierLambdaLogGroup', {
       logGroupName: '/aws/lambda/slack-notifier',
-      retention: logs.RetentionDays.ONE_WEEK,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      retention: config.logRetentionDays as logs.RetentionDays,
+      removalPolicy: config.logRemovalPolicy,
     });
 
     this.notifierFn = new python.PythonFunction(this, 'NotifierLambda', {
@@ -47,7 +48,7 @@ export class SlackNotifier extends Construct {
       environment: {
         SLACK_WEBHOOK_URL: props.webhookUrl,
       },
-      timeout: cdk.Duration.seconds(10),
+      timeout: cdk.Duration.seconds(config.lambda.timeoutSeconds),
       logGroup,
     });
 

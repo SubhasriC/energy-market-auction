@@ -9,6 +9,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as python from '@aws-cdk/aws-lambda-python-alpha';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import { Construct } from 'constructs';
+import { config } from '../../config';
 
 interface OrdersApiProps {
   table: dynamodb.Table;
@@ -26,8 +27,8 @@ export class OrdersApi extends Construct {
 
     const logGroup = new logs.LogGroup(this, 'PostLambdaLogGroup', {
       logGroupName: '/aws/lambda/post-lambda',
-      retention: logs.RetentionDays.ONE_WEEK,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      retention: config.logRetentionDays as logs.RetentionDays,
+      removalPolicy: config.logRemovalPolicy,
     });
 
     const postLambda = new python.PythonFunction(this, 'PostLambda', {
@@ -39,8 +40,8 @@ export class OrdersApi extends Construct {
       environment: {
         TABLE_NAME: props.table.tableName,
       },
-      timeout: cdk.Duration.seconds(30),
-      memorySize: 256,
+      timeout: cdk.Duration.seconds(config.lambda.timeoutSeconds),
+      memorySize: config.lambda.memorySize,
       logGroup,
     });
 
@@ -51,8 +52,8 @@ export class OrdersApi extends Construct {
       description: 'Accepts auction orders and stores them for processing',
       cloudWatchRole: true,
       deployOptions: {
-        stageName: 'dev',
-        loggingLevel: apigateway.MethodLoggingLevel.INFO,
+        stageName: config.apiGateway.stageName,
+        loggingLevel: config.apiGateway.loggingLevel,
       },
     });
 

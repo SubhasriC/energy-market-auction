@@ -13,6 +13,7 @@ import * as sfn from 'aws-cdk-lib/aws-stepfunctions';
 import * as tasks from 'aws-cdk-lib/aws-stepfunctions-tasks';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import { Construct } from 'constructs';
+import { config } from '../../config';
 
 interface DataPipelineProps {
   resultsBucket: s3.Bucket;
@@ -36,8 +37,8 @@ export class DataPipeline extends Construct {
     // ── Lambda A ────────────────────────────────────────────────────────────
     const lambdaALogGroup = new logs.LogGroup(this, 'LambdaALogGroup', {
       logGroupName: '/aws/lambda/lambda-a',
-      retention: logs.RetentionDays.ONE_WEEK,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      retention: config.logRetentionDays as logs.RetentionDays,
+      removalPolicy: config.logRemovalPolicy,
     });
 
     // No requirements.txt — plain Function is sufficient
@@ -46,16 +47,16 @@ export class DataPipeline extends Construct {
       runtime: lambda.Runtime.PYTHON_3_11,
       handler: 'app.lambda_handler',
       code: lambda.Code.fromAsset(path.join(__dirname, '../../../src/lambda_a')),
-      timeout: cdk.Duration.seconds(30),
-      memorySize: 128,
+      timeout: cdk.Duration.seconds(config.lambda.timeoutSeconds),
+      memorySize: config.lambda.memorySize,
       logGroup: lambdaALogGroup,
     });
 
     // ── Lambda B ────────────────────────────────────────────────────────────
     const lambdaBLogGroup = new logs.LogGroup(this, 'LambdaBLogGroup', {
       logGroupName: '/aws/lambda/lambda-b',
-      retention: logs.RetentionDays.ONE_WEEK,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      retention: config.logRetentionDays as logs.RetentionDays,
+      removalPolicy: config.logRemovalPolicy,
     });
 
     const lambdaB = new python.PythonFunction(this, 'LambdaB', {
@@ -67,8 +68,8 @@ export class DataPipeline extends Construct {
       environment: {
         LOG_BUCKET: props.resultsBucket.bucketName,
       },
-      timeout: cdk.Duration.seconds(30),
-      memorySize: 256,
+      timeout: cdk.Duration.seconds(config.lambda.timeoutSeconds),
+      memorySize: config.lambda.memorySize,
       logGroup: lambdaBLogGroup,
     });
 
@@ -82,7 +83,7 @@ export class DataPipeline extends Construct {
     });
 
     const waitForResults = new sfn.Wait(this, 'WaitForResults', {
-      time: sfn.WaitTime.duration(cdk.Duration.seconds(60)),
+      time: sfn.WaitTime.duration(cdk.Duration.hours(config.dataPipeline.scheduleHours)),
     });
 
     const publishError = new tasks.SnsPublish(this, 'PublishError', {
@@ -103,7 +104,7 @@ export class DataPipeline extends Construct {
 
     const processOrders = new sfn.Map(this, 'ProcessOrders', {
       itemsPath: '$.orders',
-      maxConcurrency: 5,
+      maxConcurrency: config.dataPipeline.lambdaBMaxConcurrency,
     }).itemProcessor(invokeLambdaB);
 
     const checkResults = new sfn.Choice(this, 'ResultsReady?')
@@ -117,14 +118,14 @@ export class DataPipeline extends Construct {
     const stateMachine = new sfn.StateMachine(this, 'StateMachine', {
       stateMachineName: 'order-data-pipeline',
       definitionBody: sfn.DefinitionBody.fromChainable(invokeLambdaA),
-      timeout: cdk.Duration.hours(2),
+      timeout: cdk.Duration.hours(config.dataPipeline.stateMachineTimeoutHours),
     });
 
     // ── EventBridge scheduler ─────────────────────────────────────────────────
     new events.Rule(this, 'ScheduleRule', {
       ruleName: 'order-pipeline-schedule',
       description: 'Trigger the order data pipeline every hour',
-      schedule: events.Schedule.rate(cdk.Duration.hours(1)),
+      schedule: events.Schedule.rate(cdk.Duration.hours(config.dataPipeline.scheduleHours)),
       targets: [new events_targets.SfnStateMachine(stateMachine)],
     });
   }
