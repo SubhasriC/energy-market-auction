@@ -118,6 +118,28 @@ CDK_ENV=dev npx cdk deploy
 
 ---
 
+## ⚠️ Disclaimer — Deploying from a Different Repository
+
+Several AWS resources in this stack use fixed names (`orders` table, `lambda-a`, `order-results-{account}`, etc.). If this solution is deployed to the **same AWS account** from a different GitHub repository, these names will conflict with any existing deployment.
+
+Before deploying from a new repo to the same account, either:
+
+1. **Destroy the existing stacks first:**
+   ```bash
+   npx cdk destroy EntrixInfraStack EntrixPipelineStack
+   ```
+
+2. **Or update `config.ts`** with a unique prefix for all resource names to allow both deployments to coexist.
+
+Additionally, update the following in `infra/config.ts` to match your own setup:
+- `account` — your AWS account ID
+- `github.owner` / `github.repo` — your GitHub username and repository name
+- `github.connectionArn` — your own CodeStar connection ARN (create one in the AWS console)
+- `github.branch` — your target branch
+- `slackWebhookUrl` — your own Discord/Slack webhook URL
+
+---
+
 ## Deploy
 
 ### Prerequisites
