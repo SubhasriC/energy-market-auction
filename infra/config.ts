@@ -16,6 +16,7 @@ export interface EnvironmentConfig {
   lambda: {
     memorySize: number;
     timeoutSeconds: number;
+    presignedUrlExpirySeconds: number;
   };
   dynamodb: {
     removalPolicy: cdk.RemovalPolicy;
@@ -30,7 +31,8 @@ export interface EnvironmentConfig {
     loggingLevel: apigateway.MethodLoggingLevel;
   };
   dataPipeline: {
-    scheduleHours: number;
+    scheduleMinutes: number;
+    resultsPollIntervalSeconds: number;
     stateMachineTimeoutHours: number;
     lambdaBMaxConcurrency: number;
   };
@@ -50,6 +52,7 @@ const configs: Record<Environment, EnvironmentConfig> = {
     lambda: {
       memorySize: 256,
       timeoutSeconds: 30,
+      presignedUrlExpirySeconds: 60,
     },
     dynamodb: {
       removalPolicy: cdk.RemovalPolicy.DESTROY,
@@ -64,7 +67,8 @@ const configs: Record<Environment, EnvironmentConfig> = {
       loggingLevel: apigateway.MethodLoggingLevel.INFO,
     },
     dataPipeline: {
-      scheduleHours: 1,
+      scheduleMinutes: 15,
+      resultsPollIntervalSeconds: 60,
       stateMachineTimeoutHours: 2,
       lambdaBMaxConcurrency: 5,
     },

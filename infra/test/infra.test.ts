@@ -144,9 +144,9 @@ test('State machine has 2-hour timeout', () => {
 
 // ── EventBridge ───────────────────────────────────────────────────────────────
 
-test('EventBridge rule triggers pipeline every hour', () => {
+test('EventBridge rule triggers pipeline on configured schedule', () => {
   template.hasResourceProperties('AWS::Events::Rule', {
-    ScheduleExpression: 'rate(1 hour)',
+    ScheduleExpression: `rate(${config.dataPipeline.scheduleMinutes} minutes)`,
   });
 });
 

@@ -67,6 +67,7 @@ export class DataPipeline extends Construct {
       handler: 'lambda_handler',
       environment: {
         LOG_BUCKET: props.resultsBucket.bucketName,
+        PRESIGNED_URL_EXPIRY_SECONDS: String(config.lambda.presignedUrlExpirySeconds),
       },
       timeout: cdk.Duration.seconds(config.lambda.timeoutSeconds),
       memorySize: config.lambda.memorySize,
@@ -83,7 +84,7 @@ export class DataPipeline extends Construct {
     });
 
     const waitForResults = new sfn.Wait(this, 'WaitForResults', {
-      time: sfn.WaitTime.duration(cdk.Duration.hours(config.dataPipeline.scheduleHours)),
+      time: sfn.WaitTime.duration(cdk.Duration.seconds(config.dataPipeline.resultsPollIntervalSeconds)),
     });
 
     const publishError = new tasks.SnsPublish(this, 'PublishError', {
@@ -125,7 +126,7 @@ export class DataPipeline extends Construct {
     new events.Rule(this, 'ScheduleRule', {
       ruleName: 'order-pipeline-schedule',
       description: 'Trigger the order data pipeline every hour',
-      schedule: events.Schedule.rate(cdk.Duration.hours(config.dataPipeline.scheduleHours)),
+      schedule: events.Schedule.rate(cdk.Duration.minutes(config.dataPipeline.scheduleMinutes)),
       targets: [new events_targets.SfnStateMachine(stateMachine)],
     });
   }

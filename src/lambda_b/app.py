@@ -26,7 +26,7 @@ def save_to_s3(data: dict[str, Any], filename: str):
             "Key": filename,
             "ContentType": "application/json",
         },
-        ExpiresIn=60,
+        ExpiresIn=int(os.environ.get('PRESIGNED_URL_EXPIRY_SECONDS', '60')),
     )
 
     response = requests.put(
